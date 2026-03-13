@@ -1,0 +1,76 @@
+# ============================================================
+# LoRA Training Configuration
+# Stable Diffusion 1.5 | Optimized for GTX 3060 12GB
+# ============================================================
+
+# --- Model ---
+base_model: "runwayml/stable-diffusion-v1-5"
+# Alternative SDXL (needs more VRAM, slower on 3060):
+# base_model: "stabilityai/stable-diffusion-xl-base-1.0"
+
+# --- Identity ---
+# This is the unique word that will represent YOU in prompts.
+# Keep it short and not a real English word to avoid conflicts.
+trigger_word: "ohwx person"
+
+# --- Dataset ---
+dataset_dir: "dataset/processed"
+regularization_dir: "dataset/regularization"
+output_dir: "output/lora_weights"
+sample_output_dir: "output/samples"
+
+# --- Image Settings ---
+resolution: 512               # Use 768 for SDXL if VRAM allows
+center_crop: false            # False = random crop (more variety)
+random_flip: true             # Horizontal flip augmentation
+
+# --- LoRA Architecture ---
+lora_rank: 32                 # 16=smaller/faster, 32=balanced, 64=detailed
+lora_alpha: 32                # Keep equal to rank for stability
+target_modules:               # Which layers to train
+  - "to_k"
+  - "to_q"
+  - "to_v"
+  - "to_out.0"
+  - "ff_net.0.proj"
+  - "ff_net.2"
+
+# --- Training ---
+num_train_epochs: 25
+train_batch_size: 1
+gradient_accumulation_steps: 4   # Effective batch = 1x4 = 4
+learning_rate: 1.0e-4
+unet_lr: 1.0e-4
+text_encoder_lr: 5.0e-5
+lr_scheduler: "cosine_with_restarts"
+lr_warmup_steps: 100
+
+# --- Memory Optimization (GTX 3060) ---
+mixed_precision: "fp16"           # Halves VRAM usage
+gradient_checkpointing: true      # Trade speed for VRAM
+use_8bit_adam: true               # Reduces optimizer VRAM
+enable_xformers: true             # Faster attention (install xformers)
+
+# --- Quality Improvements ---
+min_snr_gamma: 5                  # Balances loss across noise levels
+noise_offset: 0.0357              # Improves dark/bright image generation
+prior_preservation: true          # Use regularization images
+prior_loss_weight: 1.0
+
+# --- Caption Settings ---
+caption_dropout_rate: 0.10        # 10% chance to drop caption (prevents overfit)
+shuffle_captions: true            # Randomize caption token order
+
+# --- Checkpointing ---
+save_every_n_epochs: 5            # Save intermediate checkpoints
+save_last_n_checkpoints: 3        # Keep only last 3 to save disk space
+
+# --- Sample Generation (during training) ---
+generate_samples_every_n_epochs: 5
+sample_prompts:
+  - "a photo of ohwx person smiling, natural lighting, photorealistic"
+  - "a portrait of ohwx person wearing a jacket, bokeh background"
+  - "ohwx person sitting in a cafe, candid photo"
+
+# --- Seed ---
+seed: 42
